@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PDF &amp; Bilder – Persönliche Daten prüfen &amp; schwärzen</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #ffffff; --muted: #64748b; --line: #e2e8f0;
+    --accent: #4f46e5; --accent2: #7c3aed; --ok: #16a34a; --danger: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #0f172a; background: linear-gradient(160deg, #1e1b4b 0%, #0f172a 60%);
+    min-height: 100vh;
+  }
+  header { padding: 28px 40px 22px; color: #fff; }
+  header h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: .2px; }
+  header p { margin: 6px 0 0; color: #c7d2fe; font-size: 14px; }
+  .badge-svc {
+    display: inline-flex; gap: 6px; align-items: center; margin-top: 12px;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; color: #e0e7ff;
+  }
+  .wrap {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+    padding: 0 40px 40px; max-width: 1400px; margin: 0 auto;
+  }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 22px;
+    box-shadow: 0 20px 45px -25px rgba(0,0,0,.6); display: flex; flex-direction: column;
+    min-height: 240px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card .hint { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 14px; padding: 34px 18px;
+    text-align: center; color: var(--muted); cursor: pointer; transition: .15s; background: #f8fafc;
+  }
+  .drop:hover, .drop.drag { border-color: var(--accent); background: #eef2ff; color: var(--accent); }
+  .drop svg { width: 42px; height: 42px; opacity: .7; margin-bottom: 8px; }
+  .drop strong { color: #1e293b; }
+  .files { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .files li {
+    display: flex; align-items: center; gap: 10px; background: #f1f5f9;
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px;
+  }
+  .files li.sel { border-color: var(--accent); background: #eef2ff; }
+  .files li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .files li .nm:hover { color: var(--accent); }
+  .files li .rm { cursor: pointer; color: var(--muted); border: none; background: none; font-size: 16px; }
+  .files li .rm:hover { color: var(--danger); }
+  .btn {
+    margin-top: auto; border: none; border-radius: 12px; padding: 14px 18px; cursor: pointer;
+    font-size: 15px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    transition: .15s; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn:not(:disabled):hover { transform: translateY(-1px); }
+  .btn.apply { background: linear-gradient(135deg, #0ea5e9, #2563eb); margin-top: 14px; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 18px; text-align: center; }
+
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--muted); text-align: center; gap: 8px; }
+  .empty svg { width: 54px; height: 54px; opacity: .35; }
+
+  .review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px; }
+  .review-head h3 { margin: 0; font-size: 14px; }
+  .review-tools { display: flex; gap: 8px; align-items: center; }
+  .linkbtn { border: 1px solid var(--line); background: #f8fafc; border-radius: 8px; padding: 5px 10px;
+    font-size: 12px; cursor: pointer; color: #334155; }
+  .linkbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .summary { display: inline-flex; gap: 6px; align-items: center; background: #ecfdf5; color: #065f46;
+    border: 1px solid #a7f3d0; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .pagegrp { margin-top: 8px; }
+  .pagegrp > .pg-title { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 0 6px; }
+  .ents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ents li { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 8px 10px;
+    background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+  .ents li.off { opacity: .5; }
+  .ents li input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; cursor: pointer; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #ede9fe; color: #5b21b6; white-space: nowrap; }
+  .ents li.off .tag { background: #f1f5f9; color: #64748b; }
+  .ents li .txt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ents li .pg { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .review-scroll { max-height: 46vh; overflow: auto; padding-right: 4px; }
+
+  /* Optionen-Panel */
+  .opts { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fbfdff; }
+  .opts > summary { cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .opts > summary::-webkit-details-marker { display: none; }
+  .opts > summary::before { content: '⚙'; }
+  .opt-grp { margin-top: 14px; }
+  .opt-grp h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 14px; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; border-radius: 999px;
+    background: #cbd5e1; position: relative; cursor: pointer; transition: .15s; flex: none; }
+  .switch input:checked { background: var(--accent); }
+  .switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; transition: .15s; }
+  .switch input:checked::after { left: 18px; }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 4px; }
+  .allow textarea { width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; font-size: 13px; font-family: inherit; resize: vertical; min-height: 58px; }
+  .hintsmall { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 0 40px 40px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
+  .pane { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 20px 45px -25px rgba(0,0,0,.6); display: flex; flex-direction: column; }
+  .pane-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .dot.orig { background: #94a3b8; } .dot.red { background: #111827; }
+  .frame { height: 76vh; border: 1px solid var(--line); border-radius: 12px; overflow: auto; background: #f8fafc; position: relative; }
+  .frame img { width: 100%; display: block; border-bottom: 1px solid var(--line); }
+  .frame .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PDF &amp; Bilder – Persönliche Daten prüfen &amp; schwärzen</h1>
+  <p>Analysiere Dateien, prüfe jeden Treffer einzeln und entscheide selbst, was geschwärzt wird.</p>
+  <span class="badge-svc">🔒 Azure AI Language (PII) · OCR: Azure AI Content Understanding</span>
+</header>
+
+<div class="wrap">
+  <!-- LINKS: Upload + Optionen -->
+  <section class="card">
+    <h2>1 · Hochladen &amp; analysieren</h2>
+    <p class="hint">Ziehe eine PDF- oder Bilddatei hierher. Wähle eine Datei aus und klicke auf „Analysieren".</p>
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 16V4m0 0L8 8m4-4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round"/>
+      </svg>
+      <div><strong>Dateien ablegen</strong> oder klicken</div>
+    </div>
+    <input type="file" id="file" accept="application/pdf,image/*" multiple hidden />
+    <ul class="files" id="filelist"></ul>
+
+    <details class="opts" id="opts">
+      <summary>Vorauswahl-Optionen (welche Treffer sind standardmäßig angehakt)</summary>
+      <div class="opt-grp">
+        <h4>Kategorien vorauswählen</h4>
+        <label class="switch">Namen (Personen)<input type="checkbox" data-cats="Person" checked></label>
+        <label class="switch">Telefonnummern<input type="checkbox" data-cats="PhoneNumber" checked></label>
+        <label class="switch">E-Mail-Adressen<input type="checkbox" data-cats="Email" checked></label>
+        <label class="switch">Adressen<input type="checkbox" data-cats="Address" checked></label>
+        <label class="switch">IBAN / Bankdaten<input type="checkbox" data-cats="InternationalBankingAccountNumber,SWIFTCode,ABARoutingNumber" checked></label>
+        <label class="switch">Datum / Geburtsdatum<input type="checkbox" data-cats="DateTime,Date"></label>
+        <label class="switch">Alter<input type="checkbox" data-cats="Age"></label>
+        <label class="switch">Organisationen<input type="checkbox" data-cats="Organization"></label>
+        <label class="switch">Online-Kennungen (URL, IP)<input type="checkbox" data-cats="URL,IPAddress"></label>
+        <label class="switch">Personenrollen (z. B. „Kunde")<input type="checkbox" data-cats="PersonType"></label>
+        <label class="switch">Alle übrigen erkannten Daten<input type="checkbox" id="allOthers"></label>
+      </div>
+      <div class="opt-grp">
+        <h4>Gesundheitsdaten</h4>
+        <label class="switch">PHI-Modus (medizinische Angaben erkennen)<input type="checkbox" id="phi"></label>
+      </div>
+      <div class="opt-grp slider-row">
+        <h4>Mindest-Sicherheit: <span id="thrVal">50</span> %</h4>
+        <input type="range" id="thr" min="0" max="100" value="50">
+        <p class="hintsmall">Treffer unter diesem Wert sind zunächst nicht angehakt (du kannst sie manuell aktivieren).</p>
+      </div>
+      <div class="opt-grp allow">
+        <h4>Nicht vorauswählen (eigene Stammdaten)</h4>
+        <textarea id="allow" placeholder="Ein Begriff pro Zeile – z. B. dein Name, deine Versichertennummer …"></textarea>
+      </div>
+      <div class="opt-grp allow">
+        <h4>Immer vorauswählen</h4>
+        <textarea id="custom" placeholder="Eigene Begriffe – eine pro Zeile (z. B. Aktenzeichen, Projektname …)"></textarea>
+        <label class="switch" style="margin-top:6px">Als Muster / Regex behandeln<input type="checkbox" id="customRegex"></label>
+      </div>
+    </details>
+
+    <button class="btn" id="analyze" disabled>
+      <span id="anicon">🔍</span><span id="antext">Analysieren</span>
+    </button>
+    <div class="status" id="status"></div>
+  </section>
+
+  <!-- RECHTS: Prüfen & anwenden -->
+  <section class="card">
+    <h2>2 · Treffer prüfen &amp; schwärzen</h2>
+    <p class="hint">Hake ab, was geschwärzt werden soll. Nur angehakte Treffer werden übernommen.</p>
+    <div id="result" style="flex:1; display:flex; flex-direction:column;">
+      <div class="empty" id="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="4" y="3" width="16" height="18" rx="2"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/>
+        </svg>
+        <div>Noch keine Analyse – bitte links eine Datei analysieren.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Gegenüberstellung -->
+<div class="compare" id="compare" style="display:none">
+  <div class="pane">
+    <div class="pane-head"><span class="dot orig"></span> Original</div>
+    <div class="frame" id="origWrap"><div class="ph" id="origPh">Noch keine Datei ausgewählt.</div></div>
+  </div>
+  <div class="pane">
+    <div class="pane-head">
+      <span class="dot red"></span> Geschwärzt
+      <span class="summary" id="cmpSummary" style="display:none"></span>
+    </div>
+    <div class="frame" id="redWrap"><div class="ph" id="redPh">Noch nicht geschwärzt – hake rechts Treffer ab und klicke „Schwärzen anwenden“.</div></div>
+  </div>
+</div>
+
+<script>
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+const fileList = document.getElementById('filelist');
+const anBtn = document.getElementById('analyze');
+const anText = document.getElementById('antext');
+const anIcon = document.getElementById('anicon');
+const statusEl = document.getElementById('status');
+const resultEl = document.getElementById('result');
+const origWrap = document.getElementById('origWrap');
+const origPh = document.getElementById('origPh');
+const redWrap = document.getElementById('redWrap');
+const redPh = document.getElementById('redPh');
+const compare = document.getElementById('compare');
+const cmpSummary = document.getElementById('cmpSummary');
+
+let files = [];       // [{ file, url }]
+let selected = -1;    // index in files
+let analysis = null;  // { analysis_id, candidates, filename }
+
+function setPreview(wrap, ph, sources, phText) {
+  wrap.querySelectorAll('img').forEach(n => n.remove());
+  if (!sources || !sources.length) {
+    if (phText) ph.textContent = phText;
+    ph.style.display = 'flex';
+    return;
+  }
+  ph.style.display = 'none';
+  for (const src of sources) {
+    const img = document.createElement('img');
+    img.src = src;
+    wrap.appendChild(img);
+  }
+}
+
+function renderFiles() {
+  fileList.innerHTML = '';
+  files.forEach((f, i) => {
+    const li = document.createElement('li');
+    if (i === selected) li.classList.add('sel');
+    const icon = f.file.type.startsWith('image/') ? '🖼️' : '📄';
+    li.innerHTML = `<span>${icon}</span><span class="nm">${f.file.name}</span><button class="rm" title="Entfernen">✕</button>`;
+    li.querySelector('.nm').onclick = () => { selectFile(i); };
+    li.querySelector('.rm').onclick = (ev) => {
+      ev.stopPropagation();
+      files.splice(i, 1);
+      if (selected >= files.length) selected = files.length - 1;
+      renderFiles();
+      if (selected >= 0) selectFile(selected);
+      else compare.style.display = 'none';
+    };
+    fileList.appendChild(li);
+  });
+  anBtn.disabled = selected < 0;
+}
+
+function selectFile(i) {
+  selected = i;
+  renderFiles();
+  compare.style.display = 'grid';
+  const f = files[i];
+  if (f.file.type.startsWith('image/')) {
+    setPreview(origWrap, origPh, [f.url]);
+  } else {
+    setPreview(origWrap, origPh, null, 'PDF-Vorschau erscheint nach „Analysieren“.');
+  }
+  setPreview(redWrap, redPh, null, 'Noch nicht geschwärzt – hake rechts Treffer ab und klicke „Schwärzen anwenden“.');
+  cmpSummary.style.display = 'none';
+}
+
+function addFiles(list) {
+  for (const f of list)
+    if (f.type === 'application/pdf' || f.type.startsWith('image/'))
+      files.push({ file: f, url: URL.createObjectURL(f) });
+  renderFiles();
+  if (files.length) selectFile(files.length - 1);
+}
+
+drop.onclick = () => fileInput.click();
+fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', ev => addFiles(ev.dataTransfer.files));
+
+const thr = document.getElementById('thr');
+const thrVal = document.getElementById('thrVal');
+thr.oninput = () => { thrVal.textContent = thr.value; };
+
+function getOptions() {
+  const cats = [];
+  document.querySelectorAll('#opts input[data-cats]').forEach(c => { if (c.checked) cats.push(c.dataset.cats); });
+  return {
+    categories: cats.join(','),
+    all_others: document.getElementById('allOthers').checked,
+    min_score: (thr.value / 100).toString(),
+    allowlist: document.getElementById('allow').value,
+    phi: document.getElementById('phi').checked,
+    custom: document.getElementById('custom').value,
+    custom_regex: document.getElementById('customRegex').checked,
+  };
+}
+
+anBtn.onclick = async () => {
+  if (selected < 0) return;
+  anBtn.disabled = true;
+  anIcon.outerHTML = '<span class="spinner" id="anicon"></span>';
+  anText.textContent = 'Analysiere …';
+  statusEl.textContent = files[selected].file.name + ' – OCR/PII läuft …';
+  try {
+    const fd = new FormData();
+    fd.append('file', files[selected].file);
+    const o = getOptions();
+    for (const k in o) fd.append(k, o[k]);
+    const res = await fetch('/analyze', { method: 'POST', body: fd });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+    analysis = await res.json();
+    if (analysis.original_preview)
+      setPreview(origWrap, origPh, analysis.original_preview.map(b => 'data:image/png;base64,' + b));
+    statusEl.textContent = `${analysis.candidates.length} Treffer erkannt · Sprache: ${analysis.language}`;
+    renderReview();
+  } catch (e) {
+    statusEl.textContent = `Fehler: ${e.message}`;
+  }
+  anText.textContent = 'Analysieren';
+  document.getElementById('anicon').outerHTML = '<span id="anicon">🔍</span>';
+  anBtn.disabled = false;
+};
+
+function renderReview() {
+  const cands = analysis.candidates;
+  if (!cands.length) {
+    resultEl.innerHTML = '<div class="empty"><div>Keine personenbezogenen Daten erkannt.</div></div>';
+    return;
+  }
+  const pages = [...new Set(cands.map(c => c.page))].sort((a, b) => a - b);
+  const row = c => `
+    <li class="${c.default ? '' : 'off'}" data-id="${c.id}">
+      <input type="checkbox" class="cand" data-id="${c.id}" ${c.default ? 'checked' : ''}>
+      <span class="tag">${esc(c.category)}</span>
+      <span class="txt" title="${esc(c.text)}">${esc(c.text)}</span>
+      <span class="pg">S.${c.page} · ${Math.round(c.score * 100)}%</span>
+    </li>`;
+  const groups = pages.map(p => `
+    <div class="pagegrp">
+      ${pages.length > 1 ? `<div class="pg-title">Seite ${p}</div>` : ''}
+      <ul class="ents">${cands.filter(c => c.page === p).map(row).join('')}</ul>
+    </div>`).join('');
+
+  resultEl.innerHTML = `
+    <div class="review-head">
+      <h3>Erkannte Treffer (${cands.length})</h3>
+      <div class="review-tools">
+        <button class="linkbtn" id="selAll">Alle an</button>
+        <button class="linkbtn" id="selNone">Alle aus</button>
+      </div>
+    </div>
+    <div class="review-scroll">${groups}</div>
+    <button class="btn apply" id="apply"><span id="apicon">⬛</span><span id="aptext">Schwärzen anwenden</span></button>`;
+
+  const sync = () => {
+    document.querySelectorAll('.cand').forEach(cb => {
+      cb.closest('li').classList.toggle('off', !cb.checked);
+    });
+  };
+  document.querySelectorAll('.ents li').forEach(li => {
+    li.addEventListener('click', (ev) => {
+      if (ev.target.tagName === 'INPUT') { sync(); return; }
+      const cb = li.querySelector('.cand'); cb.checked = !cb.checked; sync();
+    });
+  });
+  document.getElementById('selAll').onclick = () => { document.querySelectorAll('.cand').forEach(c => c.checked = true); sync(); };
+  document.getElementById('selNone').onclick = () => { document.querySelectorAll('.cand').forEach(c => c.checked = false); sync(); };
+  document.getElementById('apply').onclick = applyRedaction;
+}
+
+async function applyRedaction() {
+  const ids = [...document.querySelectorAll('.cand:checked')].map(c => +c.dataset.id);
+  const apBtn = document.getElementById('apply');
+  const apText = document.getElementById('aptext');
+  apBtn.disabled = true;
+  document.getElementById('apicon').outerHTML = '<span class="spinner" id="apicon"></span>';
+  apText.textContent = 'Schwärze …';
+  try {
+    const res = await fetch('/apply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ analysis_id: analysis.analysis_id, accepted_ids: ids }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+    const data = await res.json();
+    const blob = b64toBlob(data.data, data.mime);
+    const url = URL.createObjectURL(blob);
+    const name = analysis.filename;
+    const dlName = data.mime === 'application/pdf' ? name : name.replace(/\.[^.]+$/, '') + '.png';
+    const sources = data.previews ? data.previews.map(b => 'data:image/png;base64,' + b) : [url];
+    setPreview(redWrap, redPh, sources);
+    cmpSummary.textContent = `${data.count} geschwärzt`;
+    cmpSummary.style.display = 'inline-flex';
+    compare.style.display = 'grid';
+    let dl = document.getElementById('dl');
+    if (!dl) {
+      dl = document.createElement('a');
+      dl.id = 'dl'; dl.className = 'btn apply';
+      document.getElementById('result').appendChild(dl);
+    }
+    dl.href = url; dl.download = 'geschwaerzt_' + dlName;
+    dl.textContent = '⬇ Geschwärzte Datei herunterladen';
+    statusEl.textContent = `${data.count} Treffer geschwärzt.`;
+  } catch (e) {
+    statusEl.textContent = `Fehler: ${e.message}`;
+  }
+  apText.textContent = 'Schwärzen anwenden';
+  const ic = document.getElementById('apicon');
+  if (ic) ic.outerHTML = '<span id="apicon">⬛</span>';
+  apBtn.disabled = false;
+}
+
+function b64toBlob(b64, mime) {
+  const bin = atob(b64); const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime || 'application/pdf' });
+}
+
+function esc(s) { return (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+</script>
+</body>
+</html>

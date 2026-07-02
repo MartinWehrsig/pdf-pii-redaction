@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pymupdf
+pillow
+requests
+azure-ai-textanalytics
+azure-identity
+python-dotenv

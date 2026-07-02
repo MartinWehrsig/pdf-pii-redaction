@@ -1,0 +1,23 @@
+# Projekt-Metadaten. Für das Deployment (azd / App Service) wird requirements.txt
+# verwendet; diese Datei hält Metadaten und Tool-Konfiguration an einem Ort.
+
+[project]
+name = "pdf-pii-schwaerzen"
+version = "1.0.0"
+description = "Personenbezogene Daten (PII) in PDFs und Bildern prüfen und schwärzen – Azure AI Language + Content Understanding."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "pymupdf",
+    "pillow",
+    "requests",
+    "azure-ai-textanalytics",
+    "azure-identity",
+    "python-dotenv",
+]
+
+[tool.ruff]
+line-length = 120
